@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domino: my, your, his, her, its, our, their</title>
+<style>
+  :root{
+    --petrol:#1F6F78; --petrol-dark:#164f56; --tint:#E3EFF0; --orange:#C2610C; --orange-tint:#FDEBD9;
+    --blue:#1D5FA8; --blue-tint:#E1ECF8; --yellow:#FFE58A; --ink:#1d2327; --muted:#5b6770; --line:#c9d3d8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Segoe UI",Calibri,Arial,sans-serif;font-size:19px;line-height:1.45;color:var(--ink);background:#f4f7f8;padding-bottom:84px}
+  header{background:var(--petrol);color:#fff;padding:16px 20px}
+  header h1{margin:0;font-size:1.45em}
+  header p{margin:2px 0 0;opacity:.9;font-size:.9em}
+  main{max-width:1000px;margin:0 auto;padding:14px}
+  .card{background:#fff;border-radius:12px;padding:14px 18px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .de{font-style:italic;color:var(--muted);font-size:.9em}
+  details summary{cursor:pointer;font-weight:700;color:var(--petrol-dark)}
+  .forms{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .forms span{background:var(--tint);border-radius:8px;padding:4px 10px;font-size:.95em}
+  .forms b{color:var(--petrol-dark)}
+  .layout{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  h2{font-size:1.05em;margin:0 0 8px;color:var(--petrol-dark)}
+  .progress{float:right;font-weight:700;color:var(--petrol-dark)}
+  /* tiles */
+  .tile{display:grid;grid-template-columns:1fr 1fr;border:3px solid var(--petrol);border-radius:12px;background:#fff;overflow:hidden;margin:0 0 8px;font-size:.95em;width:100%;text-align:left;font-family:inherit;color:inherit;padding:0}
+  .tile > div{padding:10px 12px;min-height:64px;display:flex;align-items:center}
+  .tile .l{border-right:3px dashed var(--petrol)}
+  .tile .r{background:#fafcfc}
+  .tile b.pos{color:var(--petrol-dark);font-size:1.08em}
+  .tile .se{font-weight:700;color:var(--petrol-dark);letter-spacing:.06em;justify-content:center;width:100%}
+  .pool .tile{cursor:pointer}
+  .pool .tile:active{transform:scale(.98)}
+  .chain .tile{border-color:var(--blue)}
+  .chain .tile .l{border-right-color:var(--blue)}
+  .chain .tile.new{animation:pop .45s}
+  @keyframes pop{0%{background:var(--blue-tint);transform:scale(.97)}100%{background:#fff;transform:scale(1)}}
+  .tile.wrong{border-color:var(--orange);animation:shake .4s}
+  .tile.wrong .l{border-right-color:var(--orange)}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+  .msg{min-height:1.6em;font-weight:700;margin:4px 0 8px}
+  .msg.ok{color:var(--blue)} .msg.bad{color:var(--orange)}
+  .done{display:none;text-align:center;background:var(--blue-tint);border:3px solid var(--blue);border-radius:12px;padding:16px;margin-bottom:10px}
+  .done.show{display:block}
+  .done .big{font-size:1.5em;font-weight:700;color:var(--blue)}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px;display:flex;gap:10px;justify-content:center;align-items:center;box-shadow:0 -2px 8px rgba(0,0,0,.06)}
+  button.btn{font:inherit;font-size:.9em;padding:9px 18px;border-radius:10px;border:2px solid var(--petrol);background:#fff;color:var(--petrol-dark);cursor:pointer}
+  .count{color:var(--muted);font-size:.9em}
+  @media (max-width:760px){.layout{grid-template-columns:1fr}.pool-col{order:-1}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Domino: my, your, his, her, its, our, their</h1>
+  <p>Year 5 · Emma's family</p>
+</header>
+
+<main>
+  <div class="card">
+    <strong>Start with the START card. Read the sentence and find the card that goes on. Tap it.</strong><br>
+    <span class="de">Beginne mit der START-Karte. Lies den Satz und finde die Karte, die passt. Tippe sie an.</span>
+    <details style="margin-top:10px">
+      <summary>Help <span class="de">(Hilfe)</span></summary>
+      <div class="forms">
+        <span>I → <b>my</b></span><span>you → <b>your</b></span><span>he → <b>his</b></span><span>she → <b>her</b></span>
+        <span>it → <b>its</b></span><span>we → <b>our</b></span><span>they → <b>their</b></span>
+      </div>
+    </details>
+  </div>
+
+  <div class="layout">
+    <section class="card">
+      <span class="progress" id="progress"></span>
+      <h2>Your domino <span class="de">(dein Domino)</span></h2>
+      <div class="done" id="done"><div class="big">Well done! 🎉</div><div id="doneText"></div></div>
+      <div class="chain" id="chain"></div>
+    </section>
+    <section class="card pool-col">
+      <h2>Cards <span class="de">(Karten)</span></h2>
+      <div class="msg" id="msg"></div>
+      <div class="pool" id="pool"></div>
+    </section>
+  </div>
+</main>
+
+<div class="bar">
+  <span class="count" id="tries"></span>
+  <button class="btn" id="resetBtn">Start again</button>
+</div>
+
+<script>
+/* Each card: l = end of a sentence (starts with the possessive), r = start of the next sentence.
+   The cards are in the correct order here and get shuffled. */
+const CARDS = [
+  {l:null, r:"Hi! I'm Emma. Look at the photo. The boy next to me is …"},
+  {l:"my brother Max.", r:"He is ten. Every day Max rides …"},
+  {l:"his new bike to school.", r:"We have got a cat. It is black. Look! It is sleeping in …"},
+  {l:"its basket.", r:"Mum and Dad are in the kitchen. They are making …"},
+  {l:"their famous pizza.", r:"Max and I are in the garden. We are washing …"},
+  {l:"our dog Bobby.", r:"Grandma is here, too. She is reading …"},
+  {l:"her magazine.", r:"Mum says: “Max, please pack …"},
+  {l:"your school bag for tomorrow!”", r:"Our friends Tom and Jake are here. They are playing with …"},
+  {l:"their football.", r:"Grandpa is in the living room. He is watching …"},
+  {l:"his favourite TV show.", r:"My best friend Lily is here, too. She is talking on …"},
+  {l:"her new mobile phone.", r:"At eight o'clock Mum says: “Children, go to …"},
+  {l:"your rooms now!”", r:"Max and I say: “Please, Mum! We can go to …"},
+  {l:"our rooms later.”", r:"And now it's your turn! Please tell me about …"},
+  {l:"your family!", r:null},
+];
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const left = s => s === null ? '<div class="l"><span class="se">START</span></div>'
+  : `<div class="l"><span>${esc(s).replace(/^(\w+)/, '<b class="pos">$1</b>')}</span></div>`;
+const right = s => s === null ? '<div class="r"><span class="se">END</span></div>' : `<div class="r"><span>${esc(s)}</span></div>`;
+const tileHTML = c => left(c.l) + right(c.r);
+
+const chain = document.getElementById('chain'), pool = document.getElementById('pool'), msg = document.getElementById('msg');
+let next, mistakes;
+
+function start(){
+  next = 1; mistakes = 0; chain.innerHTML = ''; pool.innerHTML = ''; msg.textContent = '';
+  document.getElementById('done').classList.remove('show');
+  const first = document.createElement('div'); first.className = 'tile'; first.innerHTML = tileHTML(CARDS[0]); chain.appendChild(first);
+  const order = CARDS.slice(1).map((c, i) => i + 1).sort(() => Math.random() - .5);
+  order.forEach(i => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tile'; b.innerHTML = tileHTML(CARDS[i]); b.dataset.i = i;
+    b.onclick = () => pick(b); pool.appendChild(b);
+  });
+  update();
+}
+function pick(b){
+  const i = +b.dataset.i;
+  if (i === next){
+    b.onclick = null; b.classList.remove('wrong'); b.classList.add('new'); chain.appendChild(b);
+    next++; msg.className = 'msg ok'; msg.textContent = ['✓ Great!','✓ Yes!','✓ Super!','✓ Well done!'][next % 4];
+    if (next === CARDS.length){ msg.textContent = ''; const d = document.getElementById('done'); d.classList.add('show');
+      document.getElementById('doneText').textContent = mistakes === 0 ? 'No mistakes – fantastic!' : `You made ${mistakes} mistake${mistakes > 1 ? 's' : ''}. Try again and make fewer!`;
+      d.scrollIntoView({behavior:'smooth', block:'start'}); }
+    else if (window.innerWidth > 760) b.scrollIntoView({behavior:'smooth', block:'nearest'});
+  } else {
+    mistakes++; msg.className = 'msg bad'; msg.textContent = '✗ Try again. Read the sentence again.';
+    b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong');
+  }
+  update();
+}
+function update(){
+  document.getElementById('progress').textContent = `${next - 1} / ${CARDS.length - 1}`;
+  document.getElementById('tries').textContent = `mistakes: ${mistakes}`;
+}
+let armed = false, timer;
+document.getElementById('resetBtn').onclick = e => {
+  const b = e.currentTarget;
+  if (next > 1 && !armed){ armed = true; b.textContent = 'Tap again'; timer = setTimeout(() => { armed = false; b.textContent = 'Start again'; }, 3000); return; }
+  armed = false; clearTimeout(timer); b.textContent = 'Start again'; start(); window.scrollTo({top:0, behavior:'smooth'});
+};
+start();
+</script>
+</body>
+</html>
